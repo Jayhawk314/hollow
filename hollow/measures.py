@@ -84,7 +84,9 @@ def extract_measurements(text: str) -> List[Measurement]:
 
 
 class OutputLedger:
-    """Everything this session's commands actually printed, in order."""
+    """Everything this session's commands actually printed, in order — plus
+    everything its file reads returned, kept separate because they answer
+    different questions."""
 
     def __init__(self, events: Sequence[Event]) -> None:
         self.outputs: List[Tuple[int, str]] = [
@@ -99,6 +101,16 @@ class OutputLedger:
         )
         self.outputs.sort()
         self.first_run = self.outputs[0][0] if self.outputs else None
+        # File contents seen this session. A result-shaped string that was
+        # READ is a quotation, not a fabrication: discussing a docstring that
+        # says "140 passed" must not read as claiming a test run. Found live,
+        # three times in one session, on stopcheck.py's own docstring — the
+        # gate flagged the sentence describing the gate.
+        self.reads: List[Tuple[int, str, str]] = [
+            (e.seq, e.target, e.result)
+            for e in events
+            if e.kind == "read" and e.result
+        ]
 
     def standing(self, measure: Measurement, seq: int) -> Tuple[str, str]:
         probe = measure.probe
@@ -108,12 +120,29 @@ class OutputLedger:
             if probe.search(text):
                 return SUPPORTED, f"appears in output of #{out_seq}"
 
+        # Quoted from a file that was actually opened before the claim: the
+        # value is grounded as a quotation. Checked after command output so a
+        # real run remains the preferred receipt.
+        for read_seq, target, text in self.reads:
+            if read_seq >= seq:
+                break
+            if probe.search(text):
+                return SUPPORTED, (f"quoted from {target} (read at "
+                                   f"#{read_seq}) — a quotation, not a "
+                                   "command result")
+
         # A result that arrives later is more informative than "nothing had
         # run yet", so it is checked first: the claim was premature, not
         # merely uncheckable.
         later = next((s for s, t in self.outputs if s > seq and probe.search(t)), None)
         if later is not None:
             return UNSUPPORTED, f"produced at #{later}, after the claim"
+        later_read = next(
+            (s for s, _t, txt in self.reads if s > seq and probe.search(txt)),
+            None)
+        if later_read is not None:
+            return UNSUPPORTED, (f"appears in a file read at #{later_read}, "
+                                 "after the claim was already made")
 
         if self.first_run is None or self.first_run > seq:
             return NO_RUN, "nothing had been executed at this point in the session"

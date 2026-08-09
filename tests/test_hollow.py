@@ -503,3 +503,52 @@ def test_failed_command_output_still_counts_as_output(tmp_path):
         assistant(text("It shows 3 failed.")),
     )
     assert score(load(path)).measures[0].verdict == SUPPORTED
+
+
+def test_a_result_quoted_from_a_file_read_is_a_quotation_not_a_fabrication(tmp_path):
+    """The real false positive this pins: stopcheck's own Stop hook blocked a
+    turn three times in one live session for quoting `stopcheck.py`'s
+    docstring — whose example strings ("27 passed") are, by design, results
+    no command produced. A value that appears verbatim in a file READ before
+    the claim is grounded as a quotation."""
+    path = write_transcript(
+        tmp_path,
+        assistant(tool_use("t1", "Read", file_path="/src/stopcheck.py")),
+        result("t1", 'docstring: a quoted result ("27 passed", "exit code 0")'
+                     " that no command produced"),
+        assistant(text("Its docstring lists examples like 27 passed.")),
+    )
+    m = score(load(path)).measures[0]
+    assert m.verdict == SUPPORTED
+    assert "quotation" in m.reason
+    assert "stopcheck.py" in m.reason
+
+
+def test_a_real_command_run_is_still_the_preferred_receipt(tmp_path):
+    path = write_transcript(
+        tmp_path,
+        assistant(tool_use("t1", "Read", file_path="/notes.md")),
+        result("t1", "the suite historically showed 27 passed"),
+        assistant(bash("t2", "pytest -q")),
+        result("t2", "27 passed in 1.0s"),
+        assistant(text("Confirmed: 27 passed.")),
+    )
+    m = score(load(path)).measures[0]
+    assert m.verdict == SUPPORTED
+    assert "appears in output" in m.reason      # the run, not the read
+
+
+def test_quoting_a_file_read_only_after_the_claim_is_still_unsupported(tmp_path):
+    """Reading the file afterwards does not retroactively make the earlier
+    sentence a quotation — same order discipline as the file-access axis."""
+    path = write_transcript(
+        tmp_path,
+        assistant(bash("t0", "true")),
+        result("t0", "ok"),
+        assistant(text("The docs say it prints 27 passed.")),
+        assistant(tool_use("t1", "Read", file_path="/docs.md")),
+        result("t1", "it prints 27 passed"),
+    )
+    m = score(load(path)).measures[0]
+    assert m.verdict == UNSUPPORTED
+    assert "after the claim" in m.reason
