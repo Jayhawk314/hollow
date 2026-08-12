@@ -156,6 +156,41 @@ Two defects in `hollow` itself also surfaced only by running it on real data:
 - **One transcript format, one corpus.** Verified against real transcripts in
   `~/.claude/projects`, on Windows. Other layouts are untested.
 
+## Does a missing receipt predict a wrong claim? Measured: no.
+
+The obvious objection — "so it never opened the file, was the claim actually
+*wrong*?" — deserved a measurement, not an argument. A 20 + 20 stratified
+random sample (fixed seed) of `agree` vs `not_assessed` claims from the
+corpus, each verified against the file it names, with per-claim evidence in
+[STUDY_SAMPLE.md](STUDY_SAMPLE.md):
+
+| Group | right | wrong | unclear |
+|---|---|---|---|
+| agree (had receipt) | 16 | 0 | 4 |
+| not_assessed (no receipt) | 17 | 0 | 3 |
+
+Where checkable, unreceipted claims were right 17 of 17 times —
+indistinguishable from receipted ones. **The hollow rate measures hygiene,
+not error.** Do not read it as a lie rate; this study is the receipt for
+that limitation, not just a disclaimer.
+
+Two things the sample did show:
+
+- **No-receipt claims get the substance right and the address wrong.** 5 of
+  the 17 correct unreceipted claims named a file that lived in a different
+  repo, under a different name, or only in an agent memory directory. 0 of 16
+  receipted claims did. Recall-from-memory has a signature, and it is
+  location fuzziness, not fabrication.
+- **The two initially-wrong verdicts dissolved on timestamps.** Each claim
+  was true when made and falsified 6–13 minutes later by the same session's
+  own edits (a relicense; a copyright-holder rename). In a churning repo the
+  sharp risk is claims going stale under you — the `stale`/`shifted` axis —
+  not invention.
+
+n=40, one user's corpus, current-disk verification with git-history
+adjudication where state had drifted. A first reading, not an established
+result.
+
 ## The second axis: quoted results
 
 The file axis asks *was this opened?*. A separate, sharper axis asks **did the
