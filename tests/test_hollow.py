@@ -70,6 +70,20 @@ def test_versions_and_numbers_are_not_paths():
     assert extract_references("AUROC 0.9784, version 1.2.3, up 0.5") == []
 
 
+def test_urls_are_not_paths():
+    """The dominant false positive on a later real run: a schemeless domain
+    truncating at a real extension ('news.ycombinator.c'), and a URL path
+    ending in .html. Hosts are not files."""
+    text_ = ("HN is news.ycombinator.com; the rules are at "
+             "news.ycombinator.com/showhn.html or https://example.com/guide.html")
+    assert extract_references(text_) == []
+
+
+def test_local_html_is_still_a_path():
+    refs = extract_references("open `docs/index.html` in a browser")
+    assert refs[0].key == "index.html"
+
+
 def test_line_references_are_captured():
     refs = extract_references("see `cog/engine.py:484` for the call")
     assert refs[0].key == "engine.py"

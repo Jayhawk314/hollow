@@ -68,12 +68,17 @@ _EXT = (
 # first real run. Requiring an extension costs a few genuine directory
 # references and removes a whole class of nonsense.
 _PATH = re.compile(
-    rf"(?<![\w/\\.])((?:[\w.\-]+[/\\])*[\w.\-]+\.(?:{_EXT}))(?::(\d+))?",
+    rf"(?<![\w/\\.])((?:[\w.\-]+[/\\])*[\w.\-]+\.(?:{_EXT})(?![\w]))(?::(\d+))?",
     re.IGNORECASE,
 )
-# Things that look like paths but are numbers, versions, or domains.
+# Things that look like paths but are numbers, versions, or domains. A bare
+# domain can truncate at a real extension ("news.ycombinator.com" matching as
+# "news.ycombinator.c" before the boundary above existed), and a schemeless
+# URL path ("news.ycombinator.com/showhn.html") ends in a real extension --
+# both are hosts, not files.
 _NOISE = re.compile(
-    r"^\d+[\d.]*$|^v?\d+\.\d+|^\.{1,2}$|^(?:www|https?)\.|\.(?:com|org|net|io|ai|gov)$",
+    r"^\d+[\d.]*$|^v?\d+\.\d+|^\.{1,2}$|^(?:www|https?)\.|"
+    r"^[\w\-]+(?:\.[\w\-]+)*\.(?:com|org|net|io|ai|gov|edu|dev)(?:[/\\]|$)",
     re.IGNORECASE,
 )
 _CODE_SPAN = re.compile(r"`([^`\n]{1,200})`")

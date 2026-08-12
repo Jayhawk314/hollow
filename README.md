@@ -128,6 +128,12 @@ Two defects in `hollow` itself also surfaced only by running it on real data:
 2. **Code fences leaked.** The splitter skipped fence *markers* but not the
    code between them, so quoted commands became scorable claims. Fixed by
    tracking fence state; pinned by `test_code_fences_are_skipped`.
+3. **URLs read as paths.** A schemeless domain truncated at a real extension
+   (`news.ycombinator.com` scored as `news.ycombinator.c`), and URL paths
+   ending in `.html` scored as files. Fixed with an extension boundary and a
+   host filter; pinned by `test_urls_are_not_paths`. This one was found by a
+   later real run, and removing it moved the corpus hollow rate from 61.2%
+   to 57.1% — the published number was inflated by the tool's own defect.
 
 ## Honest limitations
 
@@ -195,27 +201,29 @@ checkable, and conflating them is exactly the habit the tool exists to expose.
 
 ## Corpus baseline
 
-Across 108 transcripts in `~/.claude/projects` (30 with scorable claims):
+Across 132 transcripts in `~/.claude/projects` (51 with scorable claims),
+re-measured after the URL false-positive fix:
 
 | Rate | Measured | Denominator |
 |---|---|---|
-| hollow | 1363 / 2228 = **61.2%** | all scored claims |
-| stale | 291 / 1156 = **25.2%** | claims about files the session opened |
-| shift | 7 / 47 = **14.9%** | claims citing a `file:line` |
-| unsupported | 28 / 314 = **8.9%** | quoted results, checked against real output |
+| hollow | 1792 / 3141 = **57.1%** | all scored claims |
+| stale | 423 / 1772 = **23.9%** | claims about files the session opened |
+| shift | 7 / 62 = **11.3%** | claims citing a `file:line` |
+| unsupported | 28 / 429 = **6.5%** | quoted results, checked against real output |
 
-The hollow rate tracks the *mode of work*, not just care: sessions writing
-documents about code score 80–91%, sessions editing code score 27–41%. When
-you change a file you open it; when you write about it you cite it from memory
-or from another document.
+The hollow rate tracks the *mode of work*, not just care: on the pre-fix
+corpus, sessions writing documents about code scored 80–91% and sessions
+editing code scored 27–41% (not re-derived since — the split, not the exact
+ranges, is the point). When you change a file you open it; when you write
+about it you cite it from memory or from another document.
 
-Line citations are rare — 47 across the whole corpus — so treat 14.9% as a
+Line citations are rare — 62 across the whole corpus — so treat 11.3% as a
 first reading, not an established figure.
 
 ## Tests
 
 ```bash
-python -m pytest tests -q     # 37 passed
+python -m pytest tests -q     # 87 passed
 ```
 
 Built from synthetic transcripts in the real on-disk format — `tool_use` blocks
